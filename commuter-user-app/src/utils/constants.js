@@ -19,6 +19,40 @@ export const colors = {
   redSoft: '#FFE8EB',
 };
 
+export const typography = {
+  title: { fontSize: 22, lineHeight: 28, fontWeight: '800' },
+  heading: { fontSize: 16, lineHeight: 22, fontWeight: '800' },
+  body: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  label: { fontSize: 12, lineHeight: 16, fontWeight: '800' },
+  caption: { fontSize: 10, lineHeight: 14, fontWeight: '700' },
+};
+
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+};
+
+export const radii = {
+  sm: 6,
+  md: 10,
+  lg: 14,
+};
+
+export const elevation = {
+  none: { elevation: 0, shadowOpacity: 0 },
+  low: {
+    elevation: 2,
+    shadowColor: '#102A43',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+  },
+};
+
 export const serviceTranslations = {
   OPERATIONAL: { english: 'Operational', telugu: 'సేవ అందుబాటులో ఉంది' },
   TRAFFIC_DELAY: { english: 'Traffic delay', telugu: 'ట్రాఫిక్ ఆలస్యం' },
