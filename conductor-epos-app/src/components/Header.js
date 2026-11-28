@@ -1,8 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../utils/constants';
 
-export default function Header({ title, subtitle }) {
-  return <View style={styles.wrap}><Text style={styles.title}>{title}</Text><Text style={styles.subtitle}>{subtitle}</Text></View>;
+export default function Header({ title, subtitle, tone = 'light' }) {
+  const titleColor = tone === 'ink' ? colors.ink : colors.white;
+  const subtitleColor = tone === 'ink' ? colors.muted : colors.muted;
+  return <View style={styles.wrap}><Text style={[styles.title, { color: titleColor }]}>{title}</Text><Text style={[styles.subtitle, { color: subtitleColor }]}>{subtitle}</Text></View>;
 }
 
 const styles = StyleSheet.create({

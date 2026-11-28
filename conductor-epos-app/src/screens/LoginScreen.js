@@ -20,10 +20,10 @@ export default function LoginScreen({ onAuthenticated }) {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.mark}><Text style={styles.brand}>SMARTBUS</Text><Text style={styles.kicker}>CONDUCTOR E-POS</Text></View>
       <View style={styles.panel}>
-        <Header title="Sign in" subtitle="Local demo session · backend auth will be connected later" />
+        <Header title="Sign in" subtitle="Use your conductor staff credentials" tone="ink" />
         <TextInput autoCapitalize="characters" autoCorrect={false} placeholder="STAFF ID" placeholderTextColor={colors.muted} value={staffId} onChangeText={setStaffId} style={styles.input} />
         <TextInput placeholder="PIN" placeholderTextColor={colors.muted} secureTextEntry value={pin} onChangeText={setPin} style={styles.input} />
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -34,11 +34,11 @@ export default function LoginScreen({ onAuthenticated }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.ink, justifyContent: 'center', padding: 24, gap: 34 },
-  mark: { borderLeftWidth: 5, borderLeftColor: colors.amber, paddingLeft: 16 },
-  brand: { color: colors.white, fontSize: 36, fontWeight: '900', letterSpacing: 2 },
-  kicker: { color: colors.amber, fontSize: 13, fontWeight: '900', letterSpacing: 2 },
-  panel: { backgroundColor: colors.panel, borderRadius: 10, padding: 22, gap: 16 },
-  input: { minHeight: 58, borderRadius: 7, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.ink, color: colors.white, paddingHorizontal: 16, fontSize: 17, fontWeight: '700' },
+  screen: { flex: 1, backgroundColor: '#EDF2F1', justifyContent: 'center', padding: 20, gap: 24 },
+  mark: { borderLeftWidth: 4, borderLeftColor: colors.header, paddingLeft: 14 },
+  brand: { color: colors.header, fontSize: 30, lineHeight: 36, fontWeight: '900', letterSpacing: 2 },
+  kicker: { color: colors.green, fontSize: 12, lineHeight: 16, fontWeight: '900', letterSpacing: 1.4 },
+  panel: { backgroundColor: colors.white, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 20, gap: 14 },
+  input: { minHeight: 58, borderRadius: 8, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, color: colors.ink, paddingHorizontal: 14, fontSize: 16, lineHeight: 22, fontWeight: '700' },
   error: { color: colors.red, fontSize: 14, fontWeight: '700' },
 });
