@@ -9,5 +9,5 @@ export default function ConnectionStatus({ status }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   dot: { width: 9, height: 9, borderRadius: 5 },
-  text: { fontSize: 12, fontWeight: '900', letterSpacing: 1 },
+  text: { fontSize: 10, lineHeight: 14, fontWeight: '900', letterSpacing: 0.6 },
 });

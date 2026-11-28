@@ -9,6 +9,6 @@ export default function Header({ title, subtitle, tone = 'light' }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: 4 },
-  title: { color: colors.white, fontSize: 27, fontWeight: '900' },
-  subtitle: { color: colors.muted, fontSize: 14, fontWeight: '600' },
+  title: { color: colors.white, fontSize: 22, lineHeight: 28, fontWeight: '900' },
+  subtitle: { color: colors.muted, fontSize: 12, lineHeight: 16, fontWeight: '700' },
 });
