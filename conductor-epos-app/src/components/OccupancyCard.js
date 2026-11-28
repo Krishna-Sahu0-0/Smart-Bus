@@ -10,7 +10,7 @@ export default function OccupancyCard({ occupancy }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.panelRaised, borderRadius: 10, padding: 18, gap: 10 },
+  card: { backgroundColor: colors.panelRaised, borderRadius: 10, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 8 },
   numbers: { flexDirection: 'row', justifyContent: 'space-between' },
   label: { color: colors.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
   number: { color: colors.white, fontSize: 30, fontWeight: '900', marginTop: 4 },

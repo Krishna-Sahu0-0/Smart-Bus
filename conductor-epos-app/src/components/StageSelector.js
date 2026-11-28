@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
   group: { gap: 8 },
   label: { color: colors.muted, fontSize: 12, fontWeight: '900', letterSpacing: 1.1 },
   options: { gap: 8 },
-  option: { minHeight: 54, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.panel, paddingHorizontal: 14, justifyContent: 'center' },
+  option: { minHeight: 56, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.panel, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },
   selected: { borderColor: colors.amber, backgroundColor: '#3A3322' },
   disabled: { opacity: 0.35 },
   name: { color: colors.white, fontSize: 16, fontWeight: '800' },
