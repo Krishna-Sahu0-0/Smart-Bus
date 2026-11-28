@@ -46,13 +46,13 @@ export default function FleetScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.sky },
-  content: { padding: 20, paddingTop: 58, gap: 18 },
+  content: { paddingHorizontal: 16, paddingTop: 52, paddingBottom: 28, gap: 14 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   brand: { color: colors.ink, fontSize: 26, fontWeight: '900', letterSpacing: 2 },
   subtitle: { color: colors.muted, fontSize: 13, fontWeight: '700', marginTop: 3 },
-  hero: { backgroundColor: colors.navy, borderRadius: 16, padding: 20, gap: 8 },
+  hero: { backgroundColor: colors.navy, borderRadius: 12, padding: 18, gap: 6 },
   heroEyebrow: { color: colors.cyan, fontSize: 11, fontWeight: '900', letterSpacing: 1.4 },
-  heroTitle: { color: colors.white, fontSize: 27, lineHeight: 32, fontWeight: '900' },
+  heroTitle: { color: colors.white, fontSize: 22, lineHeight: 28, fontWeight: '800' },
   heroText: { color: '#D9EDF8', fontSize: 14, lineHeight: 21 },
   sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
   sectionTitle: { color: colors.ink, fontSize: 13, fontWeight: '900', letterSpacing: 1.4 },

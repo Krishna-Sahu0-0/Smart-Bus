@@ -18,7 +18,7 @@ export default function BusCard({ bus, selected, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 16, gap: 11 },
+  card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 14, gap: 9 },
   selected: { borderColor: colors.blue, borderWidth: 2 },
   heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
   busId: { color: colors.ink, fontSize: 19, fontWeight: '900' },
