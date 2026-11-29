@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClientTransactionId } from '../utils/transactionId';
 
 const QUEUE_KEY = '@smartbus/offline-transaction-queue';
 
@@ -33,7 +34,10 @@ export async function enqueueTransaction(operationType, payload) {
   const item = {
     localQueueId: createQueueId(),
     operationType,
-    payload,
+    payload: {
+      ...payload,
+      clientTransactionId: payload.clientTransactionId || createClientTransactionId(),
+    },
     createdAt: new Date().toISOString(),
     attempts: 0,
     status: 'PENDING',

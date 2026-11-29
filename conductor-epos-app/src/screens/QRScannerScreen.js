@@ -6,6 +6,7 @@ import PrimaryButton from '../components/PrimaryButton';
 import { apiService } from '../services/apiService';
 import { colors, DEMO_BUS_ID, DEMO_ROUTE_ID } from '../utils/constants';
 import { enqueueTransaction, QUEUE_OPERATION_TYPES } from '../services/offlineQueueService';
+import { createClientTransactionId } from '../utils/transactionId';
 import { notifyQueueChanged } from '../services/syncService';
 
 function parsePassPayload(rawValue, journey) {
@@ -16,7 +17,7 @@ function parsePassPayload(rawValue, journey) {
   const fromStage = payload.fromStage || journey.fromStage;
   const toStage = payload.toStage || journey.toStage;
   if (!fromStage || !toStage) throw new Error('Select an origin and destination before scanning.');
-  return { busId: DEMO_BUS_ID, routeId: DEMO_ROUTE_ID, passId, fromStage, toStage };
+  return { clientTransactionId: createClientTransactionId(), busId: DEMO_BUS_ID, routeId: DEMO_ROUTE_ID, passId, fromStage, toStage };
 }
 
 export default function QRScannerScreen({ navigation, route }) {

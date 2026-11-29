@@ -11,6 +11,7 @@ import { colors, DEMO_BUS_ID, DEMO_ROUTE_ID, PAYMENT_TYPES } from '../utils/cons
 import { validateJourney } from '../utils/validators';
 import { useEposRealtime } from '../context/EposRealtimeContext';
 import { enqueueTransaction, QUEUE_OPERATION_TYPES } from '../services/offlineQueueService';
+import { createClientTransactionId } from '../utils/transactionId';
 import { notifyQueueChanged } from '../services/syncService';
 
 export default function TicketingScreen({ navigation, route }) {
@@ -78,7 +79,7 @@ export default function TicketingScreen({ navigation, route }) {
 
   async function submitTicket() {
     if (journeyError) return setError(journeyError);
-    const payload = { busId: DEMO_BUS_ID, routeId: DEMO_ROUTE_ID, ticketType: paymentType, fromStage: origin.stageId, toStage: destination.stageId, passengerCount, fareCharged: fare };
+    const payload = { clientTransactionId: createClientTransactionId(), busId: DEMO_BUS_ID, routeId: DEMO_ROUTE_ID, ticketType: paymentType, fromStage: origin.stageId, toStage: destination.stageId, passengerCount, fareCharged: fare };
     setBusy(true); setError(''); setResult(null);
     try { const response = await apiService.createTicket(payload); setResult({ kind: 'ticket', ticket: response.ticket, occupancy: response.occupancy }); setOccupancy(response.occupancy); setBus((current) => ({ ...current, occupancy: response.occupancy.occupancy, availableSeats: response.occupancy.availableSeats })); } catch (requestError) { if (requestError.isNetworkError) { const item = await enqueueTransaction(QUEUE_OPERATION_TYPES.TICKET, payload); notifyQueueChanged(); setResult({ kind: 'pending', operationType: QUEUE_OPERATION_TYPES.TICKET, localQueueId: item.localQueueId }); } else setError(requestError.message); } finally { setBusy(false); }
   }
@@ -87,7 +88,7 @@ export default function TicketingScreen({ navigation, route }) {
     const quickOrigin = origin || stages[0]; const quickDestination = destination || stages[stages.length - 1];
     const quickError = validateJourney(quickOrigin, quickDestination, passengerCount, 0);
     if (quickError) return setError(quickError);
-    const payload = { busId: DEMO_BUS_ID, routeId: DEMO_ROUTE_ID, fromStage: quickOrigin.stageId, toStage: quickDestination.stageId, passengerCount };
+    const payload = { clientTransactionId: createClientTransactionId(), busId: DEMO_BUS_ID, routeId: DEMO_ROUTE_ID, fromStage: quickOrigin.stageId, toStage: quickDestination.stageId, passengerCount };
     setBusy(true); setError(''); setResult(null);
     try { const response = await apiService.createQuickPassCount(payload); setResult({ kind: 'quick', ticket: response.ticket, occupancy: response.occupancy }); setOccupancy(response.occupancy); setBus((current) => ({ ...current, occupancy: response.occupancy.occupancy, availableSeats: response.occupancy.availableSeats })); } catch (requestError) { if (requestError.isNetworkError) { const item = await enqueueTransaction(QUEUE_OPERATION_TYPES.QUICK_COUNT, payload); notifyQueueChanged(); setResult({ kind: 'pending', operationType: QUEUE_OPERATION_TYPES.QUICK_COUNT, localQueueId: item.localQueueId }); } else setError(requestError.message); } finally { setBusy(false); }
   }

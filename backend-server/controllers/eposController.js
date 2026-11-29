@@ -29,6 +29,39 @@ function emitOccupancy(io, bus, result) {
   io.emit('OCCUPANCY_UPDATE', { busId: bus.busId, ...result });
 }
 
+function parseClientTransactionId(value) {
+  if (value === undefined) return { clientTransactionId: null };
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > 128) {
+    return { error: 'clientTransactionId must be a non-empty string of at most 128 characters' };
+  }
+  return { clientTransactionId: value.trim() };
+}
+
+async function findTransactionTicket(clientTransactionId) {
+  return clientTransactionId ? Ticket.findOne({ clientTransactionId }) : null;
+}
+
+async function respondWithExistingTicket(res, ticket) {
+  const bus = await Bus.findOne({ busId: ticket.busId });
+  if (!bus) return error(res, 'Bus not found', 404);
+  return ok(res, { ticket, occupancy: await calculateOccupancy(bus) });
+}
+
+async function createTicketIdempotently(ticketData, clientTransactionId) {
+  try {
+    const ticket = await Ticket.create({
+      ...ticketData,
+      ...(clientTransactionId ? { clientTransactionId } : {}),
+    });
+    return { ticket, replay: false };
+  } catch (createError) {
+    if (createError.code !== 11000 || !clientTransactionId) throw createError;
+    const ticket = await findTransactionTicket(clientTransactionId);
+    if (!ticket) throw createError;
+    return { ticket, replay: true };
+  }
+}
+
 function createController(io) {
   return {
     listBuses: async (req, res) => ok(res, { buses: await Bus.find().lean() }),
@@ -38,18 +71,29 @@ function createController(io) {
     listStages: async (req, res) => ok(res, { stages: await Stage.find({ routeId: req.params.routeId, active: true }).sort({ sequence: 1 }).lean() }),
     getOccupancy: async (req, res) => { const bus = await Bus.findOne({ busId: req.params.busId }); if (!bus) return error(res, 'Bus not found', 404); return ok(res, { occupancy: await calculateOccupancy(bus) }); },
     createTicket: async (req, res) => {
-      const { busId, routeId, ticketType, fromStage, toStage, passengerCount, fareCharged = 0 } = req.body;
+      const { clientTransactionId: rawTransactionId, busId, routeId, ticketType, fromStage, toStage, passengerCount, fareCharged = 0 } = req.body;
+      const parsedTransactionId = parseClientTransactionId(rawTransactionId);
+      if (parsedTransactionId.error) return error(res, parsedTransactionId.error);
+      const clientTransactionId = parsedTransactionId.clientTransactionId;
+      const existingTicket = await findTransactionTicket(clientTransactionId);
+      if (existingTicket) return respondWithExistingTicket(res, existingTicket);
       if (!ticketTypes.includes(ticketType)) return error(res, 'Invalid ticket type');
       if (!Number.isInteger(passengerCount) || passengerCount < 1) return error(res, 'passengerCount must be a positive integer');
       const journey = await getJourney(busId, routeId, fromStage, toStage);
       if (journey.message) return error(res, journey.message, journey.status);
-      const ticket = await Ticket.create({ ticketId: id('TKT'), busId, routeId, ticketType, fromStage, toStage, fromSequence: journey.origin.sequence, toSequence: journey.destination.sequence, passengerCount, fareCharged, status: 'ACTIVE' });
+      const result = await createTicketIdempotently({ ticketId: id('TKT'), busId, routeId, ticketType, fromStage, toStage, fromSequence: journey.origin.sequence, toSequence: journey.destination.sequence, passengerCount, fareCharged, status: 'ACTIVE' }, clientTransactionId);
+      if (result.replay) return respondWithExistingTicket(res, result.ticket);
       const occupancy = await recalculateAndSave(journey.bus);
       emitOccupancy(io, journey.bus, occupancy);
-      return res.status(201).json({ success: true, ticket, occupancy });
+      return res.status(201).json({ success: true, ticket: result.ticket, occupancy });
     },
     scanPass: async (req, res) => {
-      const { passId, busId, routeId, fromStage, toStage } = req.body;
+      const { clientTransactionId: rawTransactionId, passId, busId, routeId, fromStage, toStage } = req.body;
+      const parsedTransactionId = parseClientTransactionId(rawTransactionId);
+      if (parsedTransactionId.error) return error(res, parsedTransactionId.error);
+      const clientTransactionId = parsedTransactionId.clientTransactionId;
+      const existingTicket = await findTransactionTicket(clientTransactionId);
+      if (existingTicket) return respondWithExistingTicket(res, existingTicket);
       const pass = await Pass.findOne({ passId });
       if (!pass) return error(res, 'Pass not found', 404);
       const now = new Date();
@@ -58,18 +102,25 @@ function createController(io) {
       const journey = await getJourney(busId, routeId, fromStage, toStage);
       if (journey.message) return error(res, journey.message, journey.status);
       const ticketType = pass.passType === 'STUDENT' ? 'STUDENT_QR_PASS' : pass.passType === 'SENIOR_CITIZEN' ? 'SENIOR_QR_PASS' : 'MONTHLY_PASS';
-      const ticket = await Ticket.create({ ticketId: id('TKT'), busId, routeId, ticketType, passId, fromStage, toStage, fromSequence: journey.origin.sequence, toSequence: journey.destination.sequence, passengerCount: 1, fareCharged: 0, status: 'ACTIVE' });
+      const result = await createTicketIdempotently({ ticketId: id('TKT'), busId, routeId, ticketType, passId, fromStage, toStage, fromSequence: journey.origin.sequence, toSequence: journey.destination.sequence, passengerCount: 1, fareCharged: 0, status: 'ACTIVE' }, clientTransactionId);
+      if (result.replay) return respondWithExistingTicket(res, result.ticket);
       const occupancy = await recalculateAndSave(journey.bus); emitOccupancy(io, journey.bus, occupancy);
-      return res.status(201).json({ success: true, ticket, occupancy });
+      return res.status(201).json({ success: true, ticket: result.ticket, occupancy });
     },
     quickCount: async (req, res) => {
-      const { busId, routeId, fromStage, toStage, passengerCount } = req.body;
+      const { clientTransactionId: rawTransactionId, busId, routeId, fromStage, toStage, passengerCount } = req.body;
+      const parsedTransactionId = parseClientTransactionId(rawTransactionId);
+      if (parsedTransactionId.error) return error(res, parsedTransactionId.error);
+      const clientTransactionId = parsedTransactionId.clientTransactionId;
+      const existingTicket = await findTransactionTicket(clientTransactionId);
+      if (existingTicket) return respondWithExistingTicket(res, existingTicket);
       if (!Number.isInteger(passengerCount) || passengerCount < 1) return error(res, 'passengerCount must be a positive integer');
       const journey = await getJourney(busId, routeId, fromStage, toStage);
       if (journey.message) return error(res, journey.message, journey.status);
-      const ticket = await Ticket.create({ ticketId: id('TKT'), busId, routeId, ticketType: 'QUICK_PASS_COUNT', fromStage, toStage, fromSequence: journey.origin.sequence, toSequence: journey.destination.sequence, passengerCount, fareCharged: 0, status: 'ACTIVE' });
+      const result = await createTicketIdempotently({ ticketId: id('TKT'), busId, routeId, ticketType: 'QUICK_PASS_COUNT', fromStage, toStage, fromSequence: journey.origin.sequence, toSequence: journey.destination.sequence, passengerCount, fareCharged: 0, status: 'ACTIVE' }, clientTransactionId);
+      if (result.replay) return respondWithExistingTicket(res, result.ticket);
       const occupancy = await recalculateAndSave(journey.bus); emitOccupancy(io, journey.bus, occupancy);
-      return res.status(201).json({ success: true, ticket, occupancy });
+      return res.status(201).json({ success: true, ticket: result.ticket, occupancy });
     },
   };
 }
