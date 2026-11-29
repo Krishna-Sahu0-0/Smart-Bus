@@ -12,7 +12,8 @@ async function calculateOccupancy(bus) {
   const currentStage = await Stage.findOne({ stageId: bus.currentStageId, routeId: bus.routeId }).lean();
   const currentStageSequence = currentStage ? currentStage.sequence : 0;
   const tickets = await Ticket.find({ busId: bus.busId, status: 'ACTIVE' }).lean();
-  const capacity = 50;
+  const registeredCapacity = Number(bus.capacity);
+  const capacity = Number.isFinite(registeredCapacity) && registeredCapacity > 0 ? registeredCapacity : 50;
   const occupancy = Math.max(0, tickets.reduce((total, ticket) => (
     ticket.fromSequence <= currentStageSequence && currentStageSequence < ticket.toSequence
       ? total + ticket.passengerCount : total
@@ -23,7 +24,6 @@ async function calculateOccupancy(bus) {
 
 async function recalculateAndSave(bus) {
   const result = await calculateOccupancy(bus);
-  bus.capacity = 50;
   bus.occupancy = result.occupancy;
   bus.availableSeats = result.availableSeats;
   await bus.save();
