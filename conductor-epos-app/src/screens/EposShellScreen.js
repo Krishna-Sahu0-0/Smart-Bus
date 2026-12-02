@@ -6,7 +6,7 @@ import SyncStatus from '../components/SyncStatus';
 import PrimaryButton from '../components/PrimaryButton';
 import { apiService } from '../services/apiService';
 import { logout } from '../services/authService';
-import { colors, DEMO_BUS_ID, DEMO_CONDUCTOR_ID, DEMO_ROUTE_ID } from '../utils/constants';
+import { colors, DEMO_BUS_ID, DEMO_ROUTE_ID } from '../utils/constants';
 import { requestForegroundLocation, startForegroundTracking, toTelemetryPosition } from '../services/locationService';
 import { useEposRealtime } from '../context/EposRealtimeContext';
 
@@ -113,7 +113,7 @@ export default function EposShellScreen({ navigation, session, onLogout }) {
     }
     setSosBusy(true); setSosError('');
     try {
-      const response = await apiService.reportSos({ busId: DEMO_BUS_ID, routeId: DEMO_ROUTE_ID, conductorId: session?.staffId || DEMO_CONDUCTOR_ID, category: sosCategory.value, description: sosCategory.label, latitude, longitude });
+      const response =       await apiService.reportSos({ busId: DEMO_BUS_ID, routeId: DEMO_ROUTE_ID, category: sosCategory.value, description: sosCategory.label, latitude, longitude });
       const busResponse = await apiService.getBus(DEMO_BUS_ID);
       setBus(busResponse.bus);
       setSosResult(response.incident);

@@ -733,19 +733,19 @@ cd backend-server
 npm install
 ```
 
-Configure the backend's environment variables according to the actual implementation.
-
-A typical `.env` configuration may contain:
+Copy the example environment file and configure a MongoDB URI, a random `JWT_SECRET` with at least 32 characters, and the token expiry:
 
 ```env
-PORT=3000
-NODE_ENV=development
-DATABASE_URL=<YOUR_DATABASE_CONNECTION_STRING>
+MONGODB_URI=<YOUR_MONGODB_CONNECTION_STRING>
+JWT_SECRET=<RANDOM_SECRET_AT_LEAST_32_CHARACTERS>
+JWT_ACCESS_TOKEN_EXPIRES_IN=15m
 ```
 
-Add only variables supported by the backend. If the current implementation uses a different configuration method, follow that implementation instead.
+Set `SEED_CONDUCTOR_STAFF_ID`, `SEED_CONDUCTOR_NAME`, and `SEED_CONDUCTOR_PIN` only when preparing a disposable demo database. The seed script clears and recreates demo data; do not run it against production data.
 
 Do not commit database credentials, API secrets, or private authentication keys to GitHub.
+
+For databases containing legacy plaintext user PINs, back up the database and run `npm run migrate:user-pins` once before starting the authenticated service. This hashes each legacy PIN and removes its plaintext field; login only accepts hashed PIN records.
 
 ### 3. Start the Backend
 
@@ -996,10 +996,11 @@ The following safeguards are recommended for a production-oriented implementatio
 
 ### Authentication and Authorization
 
-- Protect conductor functions with secure authentication.
-- Enforce role-based access for conductor and depot operations.
-- Validate staff permissions on the backend rather than relying only on the mobile interface.
-- Protect administrative endpoints against unauthorized access.
+- Conductor login uses `POST /api/auth/login` with a staff ID and PIN. The backend stores bcrypt PIN hashes and issues short-lived, signed JWTs; configure `JWT_SECRET` and `JWT_ACCESS_TOKEN_EXPIRES_IN` in the backend environment.
+- The E-POS app stores its token in Expo SecureStore and sends it as a bearer token for ticket creation, pass scanning/counting, GPS telemetry, and SOS writes. Logout removes the stored session.
+- Those conductor writes require an active authenticated `CONDUCTOR`; incident resolution requires `DEPOT_ADMIN`. The backend resolves the active user and role from the token subject, not request-body identity fields.
+- Bus, route, stage, occupancy, ETA, telemetry, and incident read endpoints remain public for commuter clients.
+- Run `npm run migrate:user-pins` after backing up any database that still has legacy plaintext PINs. New demo seed users receive bcrypt hashes; the demo PIN must be supplied through `SEED_CONDUCTOR_PIN`, never committed to source control.
 
 ### QR Pass Validation
 

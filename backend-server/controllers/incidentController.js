@@ -1,7 +1,6 @@
 const crypto = require('crypto');
 const Bus = require('../models/Bus');
 const Route = require('../models/Route');
-const User = require('../models/User');
 const Incident = require('../models/Incident');
 const { reportIncident, resolveIncident } = require('../services/breakdownService');
 
@@ -12,7 +11,7 @@ const isCoordinate = (value, min, max) => Number.isFinite(value) && value >= min
 function createIncidentController(io) {
   return {
     reportSos: async (req, res) => {
-      const { busId, routeId, conductorId, category, description } = req.body;
+      const { busId, routeId, category, description } = req.body;
       const latitude = Number(req.body.latitude);
       const longitude = Number(req.body.longitude);
       const bus = await Bus.findOne({ busId });
@@ -20,11 +19,9 @@ function createIncidentController(io) {
       const route = await Route.findOne({ routeId });
       if (!route) return error(res, 'Route not found', 404);
       if (bus.routeId !== routeId) return error(res, 'Bus is not assigned to this route');
-      const conductor = await User.findOne({ staffId: conductorId, role: 'CONDUCTOR', active: true }).select('staffId name role active').lean();
-      if (!conductor) return error(res, 'Active conductor not found', 404);
       if (!categories.includes(category) || category === 'STATIONARY_TIMEOUT') return error(res, 'Invalid incident category');
       if (!isCoordinate(latitude, -90, 90) || !isCoordinate(longitude, -180, 180)) return error(res, 'Valid latitude and longitude are required');
-      const result = await reportIncident({ io, bus, routeId, conductorId, category, description, latitude, longitude });
+      const result = await reportIncident({ io, bus, routeId, conductorId: req.user.staffId, category, description, latitude, longitude });
       return res.status(result.duplicate ? 200 : 201).json({ success: true, duplicate: result.duplicate, incident: result.incident });
     },
     resolve: async (req, res) => {
