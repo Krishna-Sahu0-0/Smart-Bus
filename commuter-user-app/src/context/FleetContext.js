@@ -13,7 +13,9 @@ function applyEvent(buses, event, payload) {
   const bus = buses.find((item) => item.busId === payload.busId);
   if (!bus) return buses;
   let changes = {};
-  if (event === 'BUS_TELEMETRY') changes = { currentLatitude: payload.latitude, currentLongitude: payload.longitude, currentSpeedKmh: payload.speedKmh, currentStageId: payload.currentStageId, lastTelemetryAt: payload.timestamp };
+  if (event === 'BUS_TELEMETRY') changes = { currentLatitude: payload.latitude, currentLongitude: payload.longitude, currentSpeedKmh: payload.speedKmh, currentStageId: payload.currentStageId, lastTelemetryAt: payload.serverReceivedAt || payload.timestamp, telemetryFreshness: payload.telemetryFreshness || 'FRESH' };
+  if (event === 'TELEMETRY_STALE') changes = { lastTelemetryAt: payload.lastTelemetryAt, telemetryFreshness: 'STALE' };
+  if (event === 'TELEMETRY_RECOVERED') changes = { lastTelemetryAt: payload.serverReceivedAt, telemetryFreshness: 'FRESH' };
   if (event === 'STAGE_ARRIVAL') changes = { currentStageId: payload.stageId };
   if (event === 'OCCUPANCY_UPDATE') changes = payload;
   if (event === 'TRAFFIC_DELAY' || event === 'SERVICE_STATUS') changes = { status: payload.status };

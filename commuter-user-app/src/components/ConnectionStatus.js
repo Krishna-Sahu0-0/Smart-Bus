@@ -3,7 +3,8 @@ import { colors } from '../utils/constants';
 
 export default function ConnectionStatus({ status }) {
   const color = status === 'LIVE' ? colors.green : status === 'CONNECTING' ? colors.amber : colors.red;
-  return <View style={styles.row}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={[styles.text, { color }]}>{status}</Text></View>;
+  const label = status === 'LIVE' ? 'CONNECTED' : status;
+  return <View style={styles.row}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={[styles.text, { color }]}>{label}</Text></View>;
 }
 
 const styles = StyleSheet.create({

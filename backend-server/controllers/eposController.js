@@ -5,6 +5,7 @@ const Stage = require('../models/Stage');
 const Ticket = require('../models/Ticket');
 const Pass = require('../models/Pass');
 const { calculateOccupancy, recalculateAndSave } = require('../services/occupancyService');
+const { getTelemetryFreshness } = require('../services/telemetryFreshnessService');
 
 const ticketTypes = ['CASH', 'UPI', 'CARD', 'STUDENT_QR_PASS', 'SENIOR_QR_PASS', 'MONTHLY_PASS', 'QUICK_PASS_COUNT'];
 const id = (prefix) => `${prefix}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
@@ -37,6 +38,10 @@ function parseClientTransactionId(value) {
   return { clientTransactionId: value.trim() };
 }
 
+function exposeTelemetryFreshness(bus) {
+  return { ...bus, telemetryFreshness: getTelemetryFreshness(bus) };
+}
+
 async function findTransactionTicket(clientTransactionId) {
   return clientTransactionId ? Ticket.findOne({ clientTransactionId }) : null;
 }
@@ -64,8 +69,8 @@ async function createTicketIdempotently(ticketData, clientTransactionId) {
 
 function createController(io) {
   return {
-    listBuses: async (req, res) => ok(res, { buses: await Bus.find().lean() }),
-    getBus: async (req, res) => { const bus = await Bus.findOne({ busId: req.params.busId }).lean(); return bus ? ok(res, { bus }) : error(res, 'Bus not found', 404); },
+    listBuses: async (req, res) => ok(res, { buses: (await Bus.find().lean()).map(exposeTelemetryFreshness) }),
+    getBus: async (req, res) => { const bus = await Bus.findOne({ busId: req.params.busId }).lean(); return bus ? ok(res, { bus: exposeTelemetryFreshness(bus) }) : error(res, 'Bus not found', 404); },
     listRoutes: async (req, res) => ok(res, { routes: await Route.find().populate('stageIds').lean() }),
     getRoute: async (req, res) => { const route = await Route.findOne({ routeId: req.params.routeId }).populate('stageIds').lean(); return route ? ok(res, { route }) : error(res, 'Route not found', 404); },
     listStages: async (req, res) => ok(res, { stages: await Stage.find({ routeId: req.params.routeId, active: true }).sort({ sequence: 1 }).lean() }),

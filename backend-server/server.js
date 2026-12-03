@@ -9,6 +9,7 @@ const mongoose = require('mongoose');
 const { Server } = require('socket.io');
 const apiRouter = require('./routes/api');
 const { resetFacultyDemoState } = require('./services/facultyDemoResetService');
+const { startTelemetryFreshnessEvaluator, stopTelemetryFreshnessEvaluator } = require('./services/telemetryFreshnessService');
 
 const routeConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'config', 'stages.json'), 'utf8'));
 const app = express();
@@ -73,6 +74,7 @@ async function connectDatabase() {
 async function startServer() {
   await connectDatabase();
   if (databaseStatus === 'connected') await resetFacultyDemoState(routeConfig);
+  startTelemetryFreshnessEvaluator(io);
   httpServer.listen(port, '0.0.0.0', () => {
     console.log(`SmartBus Backend listening on http://localhost:${port}`);
     console.log(`LAN clients can use http://<LAPTOP-LAN-IP>:${port}`);
@@ -81,6 +83,25 @@ async function startServer() {
     console.log(`Health endpoint: http://localhost:${port}/api/health`);
   });
 }
+
+let shutdownStarted = false;
+async function shutdown(signal) {
+  if (shutdownStarted) return;
+  shutdownStarted = true;
+  console.log(`Received ${signal}; shutting down SmartBus Backend.`);
+  stopTelemetryFreshnessEvaluator();
+  await new Promise((resolve) => io.close(resolve));
+  if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
+}
+
+process.once('SIGINT', () => shutdown('SIGINT').catch((error) => {
+  console.error(`Shutdown failed: ${error.message}`);
+  process.exitCode = 1;
+}));
+process.once('SIGTERM', () => shutdown('SIGTERM').catch((error) => {
+  console.error(`Shutdown failed: ${error.message}`);
+  process.exitCode = 1;
+}));
 
 startServer().catch((error) => {
   console.error(`Server startup failed: ${error.message}`);

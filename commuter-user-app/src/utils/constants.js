@@ -59,6 +59,12 @@ export const serviceTranslations = {
   VEHICLE_DISABLED: { english: 'Vehicle disabled', telugu: 'బస్సు సేవలో లేదు' },
 };
 
+export const telemetryFreshnessLabels = {
+  NEVER_SEEN: 'WAITING FOR GPS',
+  FRESH: 'LIVE',
+  STALE: 'GPS SIGNAL LOST',
+};
+
 export const occupancyTranslations = {
   MANY_SEATS_AVAILABLE: { english: 'Seats available', telugu: 'సీట్లు అందుబాటులో ఉన్నాయి' },
   FEW_SEATS_AVAILABLE: { english: 'Few seats available', telugu: 'కొన్ని సీట్లు మాత్రమే ఉన్నాయి' },

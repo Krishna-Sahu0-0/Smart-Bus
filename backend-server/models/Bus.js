@@ -6,6 +6,7 @@ const busSchema = new mongoose.Schema({
   routeId: { type: String, required: true, index: true },
   capacity: { type: Number, default: 50, min: 1 },
   status: { type: String, enum: ['OPERATIONAL', 'TRAFFIC_DELAY', 'VEHICLE_DISABLED'], default: 'OPERATIONAL' },
+  telemetryFreshness: { type: String, enum: ['NEVER_SEEN', 'FRESH', 'STALE'], default: 'NEVER_SEEN' },
   currentLatitude: Number,
   currentLongitude: Number,
   currentSpeedKmh: { type: Number, default: 0, min: 0 },

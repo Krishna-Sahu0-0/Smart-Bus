@@ -8,13 +8,15 @@ const { recalculateAndSave } = require('./occupancyService');
 const { processTraffic } = require('./trafficService');
 const { calculateEta } = require('./etaService');
 const { processStationaryBreakdown } = require('./breakdownService');
+const { markTelemetryFresh, emitTelemetryRecovery } = require('./telemetryFreshnessService');
 
 async function processTelemetry({ io, bus, routeId, latitude, longitude, speedKmh, timestamp }) {
-  const telemetry = await Telemetry.create({ busId: bus.busId, routeId, latitude, longitude, speedKmh, timestamp });
+  const serverReceivedAt = new Date();
+  const telemetry = await Telemetry.create({ busId: bus.busId, routeId, latitude, longitude, speedKmh, timestamp, receivedAt: serverReceivedAt });
   bus.currentLatitude = latitude;
   bus.currentLongitude = longitude;
   bus.currentSpeedKmh = speedKmh;
-  bus.lastTelemetryAt = telemetry.receivedAt;
+  const freshness = markTelemetryFresh(bus, serverReceivedAt);
 
   const geofence = await processGeofence(bus, latitude, longitude);
   let expiredTicketCount = 0;
@@ -32,6 +34,7 @@ async function processTelemetry({ io, bus, routeId, latitude, longitude, speedKm
   const breakdown = await processStationaryBreakdown({ io, bus, routeId, speedKmh, timestamp, insideGeofence: geofence.insideGeofence });
   const eta = await calculateEta(bus);
   await bus.save();
+  emitTelemetryRecovery(io, freshness);
   const occupancy = await recalculateAndSave(bus);
   const telemetryPayload = {
     busId: bus.busId,
@@ -41,6 +44,8 @@ async function processTelemetry({ io, bus, routeId, latitude, longitude, speedKm
     speedKmh,
     currentStageId: bus.currentStageId,
     timestamp: telemetry.timestamp,
+    serverReceivedAt,
+    telemetryFreshness: bus.telemetryFreshness,
   };
   io.emit('BUS_TELEMETRY', telemetryPayload);
   if (geofence.stageArrived) {

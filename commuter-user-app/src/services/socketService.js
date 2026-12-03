@@ -3,6 +3,8 @@ import { SOCKET_URL } from '../utils/constants';
 
 const SOCKET_EVENTS = [
   'BUS_TELEMETRY',
+  'TELEMETRY_STALE',
+  'TELEMETRY_RECOVERED',
   'STAGE_ARRIVAL',
   'OCCUPANCY_UPDATE',
   'TRAFFIC_DELAY',
