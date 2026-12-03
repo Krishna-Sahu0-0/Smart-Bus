@@ -157,7 +157,7 @@ function createOfflineQueueStore({
       `SELECT localQueueId, operationType, payload, createdAt, attempts, status
        FROM offline_transactions
        WHERE status = ?
-       ORDER BY createdAt ASC, rowid ASC`,
+       ORDER BY rowid ASC`,
       'PENDING',
     );
     return rows.map((row) => {

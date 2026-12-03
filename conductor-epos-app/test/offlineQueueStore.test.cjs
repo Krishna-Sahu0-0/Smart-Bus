@@ -84,7 +84,7 @@ class FakeDatabase {
     const [status] = params;
     return [...this.rows.values()]
       .filter((row) => row.status === status)
-      .sort((left, right) => left.createdAt.localeCompare(right.createdAt) || left.rowid - right.rowid)
+      .sort((left, right) => left.rowid - right.rowid)
       .map(({ rowid, ...row }) => row);
   }
 }
@@ -110,7 +110,7 @@ class MemoryStorage {
   }
 }
 
-function createHarness({ legacyQueue, gateDatabaseOpen = false } = {}) {
+function createHarness({ legacyQueue, gateDatabaseOpen = false, createdAtValues } = {}) {
   const database = new FakeDatabase();
   const asyncStorage = new MemoryStorage(legacyQueue === undefined ? null : JSON.stringify(legacyQueue));
   let openCalls = 0;
@@ -130,7 +130,9 @@ function createHarness({ legacyQueue, gateDatabaseOpen = false } = {}) {
     createQueueId: () => `LOCAL-${++queueId}`,
     now: (() => {
       let second = 0;
-      return () => new Date(Date.UTC(2026, 0, 1, 0, 0, second++));
+      return () => createdAtValues
+        ? new Date(createdAtValues[second++])
+        : new Date(Date.UTC(2026, 0, 1, 0, 0, second++));
     })(),
   });
   return {
@@ -173,6 +175,31 @@ test('initializes the SQLite schema and handles each supported operation in FIFO
   assert.equal(harness.getOpenCalls(), 1);
 });
 
+test('returns transactions in insertion order when createdAt values are reversed', async () => {
+  const harness = createHarness({
+    createdAtValues: [
+      '2026-01-03T00:00:00.000Z',
+      '2026-01-02T00:00:00.000Z',
+      '2026-01-01T00:00:00.000Z',
+    ],
+  });
+  const inserted = [];
+
+  for (const transactionId of ['TX-1', 'TX-2', 'TX-3']) {
+    inserted.push(await harness.store.enqueueTransaction(QUEUE_OPERATION_TYPES.TICKET, {
+      clientTransactionId: transactionId,
+    }));
+  }
+
+  const queued = await harness.store.getQueuedTransactions();
+  assert.deepEqual(queued.map((item) => item.localQueueId), inserted.map((item) => item.localQueueId));
+  assert.deepEqual(queued.map((item) => item.createdAt), [
+    '2026-01-03T00:00:00.000Z',
+    '2026-01-02T00:00:00.000Z',
+    '2026-01-01T00:00:00.000Z',
+  ]);
+});
+
 test('removal and retry attempts preserve the client transaction ID and pending count', async () => {
   const { store } = createHarness();
   const item = await store.enqueueTransaction(QUEUE_OPERATION_TYPES.TICKET, {
@@ -200,8 +227,8 @@ test('migrates the AsyncStorage queue once without changing queue or transaction
   const harness = createHarness({ legacyQueue });
 
   const queued = await harness.store.getQueuedTransactions();
-  assert.deepEqual(queued.map((item) => item.localQueueId), ['OLD-1', 'OLD-2', 'OLD-3']);
-  assert.deepEqual(queued.map((item) => item.payload.clientTransactionId), ['TX-1', 'TX-2', 'TX-3']);
+  assert.deepEqual(queued.map((item) => item.localQueueId), ['OLD-2', 'OLD-1', 'OLD-3']);
+  assert.deepEqual(queued.map((item) => item.payload.clientTransactionId), ['TX-2', 'TX-1', 'TX-3']);
   assert.equal(harness.asyncStorage.values.has(QUEUE_KEY), false);
   assert.equal(harness.asyncStorage.removeCalls, 1);
   assert.equal(await harness.store.getPendingTransactionCount(), 3);
