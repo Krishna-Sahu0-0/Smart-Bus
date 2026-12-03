@@ -39,9 +39,15 @@ export default function QRScannerScreen({ navigation, route }) {
       navigation.navigate('Ticketing', { passResult: response });
     } catch (scanError) {
       if (scanError.isNetworkError) {
-        const item = await enqueueTransaction(QUEUE_OPERATION_TYPES.PASS_SCAN, payload);
-        notifyQueueChanged();
-        navigation.navigate('Ticketing', { passResult: { kind: 'pending', operationType: QUEUE_OPERATION_TYPES.PASS_SCAN, localQueueId: item.localQueueId } });
+        try {
+          const item = await enqueueTransaction(QUEUE_OPERATION_TYPES.PASS_SCAN, payload);
+          notifyQueueChanged();
+          navigation.navigate('Ticketing', { passResult: { kind: 'pending', operationType: QUEUE_OPERATION_TYPES.PASS_SCAN, localQueueId: item.localQueueId } });
+        } catch (queueError) {
+          setError(`Unable to save the pending pass scan: ${queueError.message}`);
+          setProcessing(false);
+          setTimeout(() => { scanLocked.current = false; }, 1200);
+        }
       } else {
         setError(scanError.message);
         setProcessing(false);

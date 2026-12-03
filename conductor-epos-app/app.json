@@ -9,7 +9,8 @@
     "plugins": [
       "expo-camera",
       "expo-location",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-sqlite"
     ],
     "ios": {
       "supportsTablet": true

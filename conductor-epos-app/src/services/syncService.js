@@ -11,14 +11,23 @@ let syncRun = null;
 let initialized = false;
 let state = { status: 'SYNCED', pendingCount: 0, lastError: '' };
 
+function reportQueueError(error) {
+  console.error(`Offline transaction queue error: ${error.message}`);
+  publish({ status: 'QUEUE ERROR', pendingCount: state.pendingCount, lastError: error.message });
+}
+
 function publish(nextState = state, event = null) {
   state = nextState;
   listeners.forEach((listener) => listener(state, event));
 }
 
 async function refreshQueueState(status = state.status, lastError = state.lastError) {
-  const pendingCount = await getPendingTransactionCount();
-  publish({ status: pendingCount ? status : 'SYNCED', pendingCount, lastError });
+  try {
+    const pendingCount = await getPendingTransactionCount();
+    publish({ status: pendingCount ? status : 'SYNCED', pendingCount, lastError });
+  } catch (error) {
+    reportQueueError(error);
+  }
 }
 
 async function execute(item) {
@@ -54,26 +63,31 @@ export async function syncQueuedTransactions() {
   if (syncRun) return syncRun;
 
   syncRun = (async () => {
-    const queue = await getQueuedTransactions();
-    if (!queue.length) {
-      publish({ status: 'SYNCED', pendingCount: 0, lastError: '' });
+    try {
+      const queue = await getQueuedTransactions();
+      if (!queue.length) {
+        publish({ status: 'SYNCED', pendingCount: 0, lastError: '' });
+        return state;
+      }
+
+      publish({ status: 'SYNCING', pendingCount: queue.length, lastError: '' });
+      for (const item of queue) {
+        try {
+          const response = await execute(item);
+          await removeQueuedTransaction(item.localQueueId);
+          const pendingCount = await getPendingTransactionCount();
+          publish({ status: pendingCount ? 'SYNCING' : 'SYNCED', pendingCount, lastError: '' }, { type: 'ITEM_SYNCED', item, response });
+        } catch (error) {
+          await recordQueueAttempt(item.localQueueId);
+          await refreshQueueState(error.isNetworkError ? 'OFFLINE' : 'PENDING SYNC', error.message);
+          break;
+        }
+      }
+      return state;
+    } catch (error) {
+      reportQueueError(error);
       return state;
     }
-
-    publish({ status: 'SYNCING', pendingCount: queue.length, lastError: '' });
-    for (const item of queue) {
-      try {
-        const response = await execute(item);
-        await removeQueuedTransaction(item.localQueueId);
-        const pendingCount = await getPendingTransactionCount();
-        publish({ status: pendingCount ? 'SYNCING' : 'SYNCED', pendingCount, lastError: '' }, { type: 'ITEM_SYNCED', item, response });
-      } catch (error) {
-        await recordQueueAttempt(item.localQueueId);
-        await refreshQueueState(error.isNetworkError ? 'OFFLINE' : 'PENDING SYNC', error.message);
-        break;
-      }
-    }
-    return state;
   })();
 
   try {
@@ -85,6 +99,10 @@ export async function syncQueuedTransactions() {
 
 export async function notifyApiSuccess() {
   if (!initialized || syncRun) return;
-  const pendingCount = await getPendingTransactionCount();
-  if (pendingCount > 0) syncQueuedTransactions();
+  try {
+    const pendingCount = await getPendingTransactionCount();
+    if (pendingCount > 0) syncQueuedTransactions();
+  } catch (error) {
+    reportQueueError(error);
+  }
 }
